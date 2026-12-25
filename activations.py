@@ -4,15 +4,19 @@ from datasets import load_dataset
 
 model_name = "EleutherAI/pythia-160m-deduped"
 
+device = "cuda" if torch.cuda.is_available() else "cpu"
+N = 65536
+
+
 tokenizer = AutoTokenizer.from_pretrained(model_name)
-model = AutoModel.from_pretrained(model_name)
+model = AutoModel.from_pretrained(model_name).to(device)
 
 model.eval()
 
 dataset = load_dataset(
     "Salesforce/wikitext",
     "wikitext-103-raw-v1",
-    split="validation",
+    split="train",
     streaming=True
 )
 
@@ -30,20 +34,20 @@ for row in dataset:
     token_ids.extend(ids)
     token_ids.append(tokenizer.eos_token_id)
 
-    if len(token_ids) >= 2048:
+    if len(token_ids) >= N:
         break
 
-token_ids = token_ids[:2048]
+token_ids = token_ids[:N]
 
 tokens = torch.tensor(token_ids).reshape(-1, 128)
 
 activations = []
 
 with torch.no_grad():
-    for batch in tokens.split(4):
+    for batch in tokens.split(16):
 
         outputs = model(
-            input_ids=batch,
+            input_ids=batch.to(device),
             output_hidden_states=True,
             use_cache=False
         )
@@ -51,10 +55,10 @@ with torch.no_grad():
         x = outputs.hidden_states[9]
         x = x.reshape(-1, 768)
 
-        activations.append(x)
+        activations.append(x.cpu())
 
-X = torch.cat(activations, dim=0)
+X = torch.cat(activations, dim=0).float()
 
 print(X.shape)
 
-torch.save(X, "validation.pt")
+torch.save(X, "activation.pt")
