@@ -10,7 +10,7 @@ bsf_model = bsf.VanillaBSF(768, 1536, 2, 16)
 bsf.train(
     bsf_model,
     X,
-    epochs= 10
+    epochs= 10,
     lr=4e-4,
     batch_size=512,
     snr=0,
