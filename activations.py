@@ -6,6 +6,7 @@ model_name = "EleutherAI/pythia-160m-deduped"
 
 device = "cuda" if torch.cuda.is_available() else "cpu"
 N = 65536
+split = "train"
 
 
 tokenizer = AutoTokenizer.from_pretrained(model_name)
@@ -16,7 +17,7 @@ model.eval()
 dataset = load_dataset(
     "Salesforce/wikitext",
     "wikitext-103-raw-v1",
-    split="train",
+    split=split,
     streaming=True
 )
 
@@ -58,7 +59,8 @@ with torch.no_grad():
         activations.append(x.cpu())
 
 X = torch.cat(activations, dim=0).float()
+filename = "activations.pt" if split == "train" else "validation.pt"
 
 print(X.shape)
 
-torch.save(X, "activation.pt")
+torch.save(X, filename)

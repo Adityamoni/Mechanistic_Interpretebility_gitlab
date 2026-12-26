@@ -6,10 +6,10 @@ from torch.nn import functional as F
 X = torch.load("validation.pt").float()
 
 sae_model = TopKSAE(768, 3072, 32)
-sae_model.load_state_dict(torch.load("sae.pt"))
+sae_model.load_state_dict(torch.load("sae.pt", map_location="cpu"))
 
-bsf_model = bsf.VanillaBSF(768, 768, 4, 8)
-bsf_model.load_state_dict(torch.load("bsf.pt"))
+bsf_model = bsf.VanillaBSF(768, 1536, 2, 16)
+bsf_model.load_state_dict(torch.load("bsf.pt", map_location="cpu"))
 
 sae_model.eval()
 bsf_model.eval()
